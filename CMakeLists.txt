@@ -343,12 +343,14 @@ set_source_files_properties (
   lib/crc14.cpp
   PROPERTIES COMPILE_FLAGS -fpermissive)
 
-if (WIN32 AND WSJT_WITH_OMNIRIG)
+if (WIN32)
   set (wsjt_CXXSRCS
     ${wsjt_CXXSRCS}
     killbyname.cpp
     )
+endif (WIN32)
 
+if (WIN32 AND WSJT_WITH_OMNIRIG)
   set (wsjt_qt_CXXSRCS
     ${wsjt_qt_CXXSRCS}
     Transceiver/OmniRigTransceiver.cpp

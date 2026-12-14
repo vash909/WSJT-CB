@@ -9851,10 +9851,19 @@ void MainWindow::genStdMsgs(QString rpt, bool unconditional)
         sent=rs + a + m_config.my_grid();
       }
       if (cb_nonstandard_pair) {
-        // Two long CB calls cannot carry "CALL CALL +/-dB" reliably in FT8.
-        // Use one-call reports, which are encoded as free text and preserve -07 / R-07.
-        msgtype (hisCall + " " + rpt, ui->tx2);
-        msgtype (hisCall + " R" + rpt, ui->tx3);
+        if (hisCall.size () >= 9) {
+          // 9+ char CB callsigns overflow FT8's 13-char free-text limit for
+          // "HISCALL R+/-NN" (14 chars). Use standard FT8 Type 1 with 22-bit
+          // hashes so reports never truncate and hash12 collisions are avoided.
+          QString const cb_h = "<" + hisCall + "> <" + my_callsign + "> ";
+          msgtype (cb_h + rpt, ui->tx2);
+          msgtype (cb_h + "R" + rpt, ui->tx3);
+        } else {
+          // Two long CB calls cannot carry "CALL CALL +/-dB" reliably in FT8.
+          // Use one-call reports, which are encoded as free text and preserve -07 / R-07.
+          msgtype (hisCall + " " + rpt, ui->tx2);
+          msgtype (hisCall + " R" + rpt, ui->tx3);
+        }
       } else {
         msgtype(t + sent, ui->tx2);
         if(sent==rpt) msgtype(t + "R" + sent, ui->tx3);
@@ -9902,8 +9911,14 @@ void MainWindow::genStdMsgs(QString rpt, bool unconditional)
     }
 
     if (cb_nonstandard_pair) {
-      msgtype (hisCall + " RR73", ui->tx4);
-      if (!keepTx5) msgtype (hisCall + " 73", ui->tx5->lineEdit ());
+      if (hisCall.size () >= 9) {
+        // "HISCALL RR73" is 14 chars (> 13-char free text). Use native FT8 Type 4.
+        msgtype (t0a + (m_send_RR73 ? "RR73" : "RRR"), ui->tx4);
+        if (!keepTx5) msgtype (t0a + "73", ui->tx5->lineEdit ());
+      } else {
+        msgtype (hisCall + " RR73", ui->tx4);
+        if (!keepTx5) msgtype (hisCall + " 73", ui->tx5->lineEdit ());
+      }
     } else {
       t=t0 + (m_send_RR73 ? "RR73" : "RRR");
       if((m_mode=="MSK144" and !m_bShMsgs) or m_mode=="FT8" or m_mode=="FT4" || m_mode == "FST4" || m_mode == "Q65") {
@@ -11708,6 +11723,15 @@ void MainWindow::on_actionMSK144_triggered()
 
 void MainWindow::on_actionWSPR_triggered()
 {
+  auto const my_call = m_config.my_callsign ().trimmed ().toUpper ();
+  if (my_call.contains (QRegularExpression {R"(^[0-9]{1,3}[A-Z]{3})"})) {
+    MessageBox::warning_message (
+      this,
+      tr ("WSPR-CB callsign limitation"),
+      tr ("WSPR-CB uses a 30-bit encoding limited to 1-2 middle letters (N{1,3}L{1,2}N{0,3}).\n\n"
+          "Your callsign (%1) has 3 middle letters and cannot be transmitted in WSPR-CB mode.\n"
+          "Use FT8, FT4, FST4, or Q65 for full 9-character CB callsign support.").arg (my_call));
+  }
   m_mode="WSPR";
   if(m_specOp==SpecOp::HOUND) {
     m_config.setSpecial_None();
