@@ -18,18 +18,18 @@ namespace Radio
     QRegularExpression callsign_alphabet_re {R"(^[A-Z0-9/]{3,11}$)"};
 
     // CB callsign family used in this fork:
-    // compact form: numeric prefix 1-3 digits, 1-2 letters, numeric suffix
+    // compact form: numeric prefix 1-3 digits, 1-3 letters, numeric suffix
     // 1-3 digits, with a 4-digit suffix allowed only for a 1-digit prefix.
-    // compound form: numeric prefix 1-3 digits, 1-2 letters, slash, 2 letters.
-    // Examples: 1A1, 21AT106, 26AT101, 999ZZ999, 1AT1000, 999ZZ/ZZ.
+    // compound form: numeric prefix 1-3 digits, 1-3 letters, slash, 2 letters.
+    // Examples: 1A1, 21AT106, 26AT101, 14PAT101, 205PAT101, 1ABC123, 1AT1000, 999ZZZ/ZZ.
     QRegularExpression cb_callsign_one_digit_suffix_re {
-      R"(^([0-9])[A-Z]{1,2}[0-9]{1,4}$)"};
+      R"(^([0-9])[A-Z]{1,3}[0-9]{1,4}$)"};
     QRegularExpression cb_callsign_multi_digit_suffix_re {
-      R"(^([0-9]{2,3})[A-Z]{1,2}[0-9]{1,3}$)"};
+      R"(^([0-9]{2,3})[A-Z]{1,3}[0-9]{1,3}$)"};
     QRegularExpression cb_callsign_slash_suffix_re {
-      R"(^([0-9]{1,3})[A-Z]{1,2}/[A-Z]{2}$)"};
+      R"(^([0-9]{1,3})[A-Z]{1,3}/[A-Z]{2}$)"};
     QRegularExpression cb_callsign_base_re {
-      R"(^([0-9]{1,3})[A-Z]{1,2}$)"};
+      R"(^([0-9]{1,3})[A-Z]{1,3}$)"};
 
     // very loose validation - callsign must contain a letter next to
     // a number

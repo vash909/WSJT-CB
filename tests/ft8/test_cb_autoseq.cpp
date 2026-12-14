@@ -31,7 +31,7 @@ struct TestUI {
   Control *dxCallEntry {&dx}, *RxFreqSpinBox {&rx}, *TxFreqSpinBox {&tx};
   Control *tx1 {&txOne}, *cbAutoSeq {&autoSeq}, *stopTxButton {&stop};
 };
-struct TestConfig { QString my_callsign() const { return "1AT106"; } };
+struct TestConfig { QString my_call {"1AT106"}; QString my_callsign() const { return my_call; } };
 enum class SpecOp { NONE, FOX, HOUND };
 #define LOG_INFO(x) ((void)0)
 class MainWindow {
@@ -61,11 +61,36 @@ static DecodedText decode(QString const& text) {
 int main(int argc, char **argv) {
   QCoreApplication app(argc,argv);
   try {
-    for (auto const& call : {"1AT106", "26AT101", "161XZ085", "001AB123", "1AT1000", "999ZZ/ZZ"})
+    for (auto const& call : {"1AT106", "26AT101", "161XZ085", "001AB123", "1AT1000", "999ZZ/ZZ",
+                             "205PAT101", "205PAT102", "1ABC123", "14PAT101", "999ZZZ/ZZ"})
       require(Radio::is_complete_cb_callsign(call), "valid CB callsign rejected");
-    for (auto const& call : {"<...>", "26AT", "K1ABC", "26AT1000", "1AT?"})
+    for (auto const& call : {"<...>", "26AT", "205PAT", "K1ABC", "D44AG", "CQ", "26AT1000", "205PAT1000", "1ABCD1", "1AT?"})
       require(!Radio::is_complete_cb_callsign(call), "invalid or incomplete CB callsign accepted");
     require(Radio::cb_country_prefix("26AT101") == "026", "CB country prefix changed");
+    require(Radio::cb_country_prefix("205PAT101") == "205", "9-char CB country prefix failed");
+    require(Radio::cb_country_prefix("14PAT101") == "014", "8-char 3-letter CB country prefix failed");
+    require(Radio::cb_country_prefix("1ABC123") == "001", "7-char 3-letter CB country prefix failed");
+    // 9-char CB AutoSeq QSO flow (205PAT101 <-> 205PAT102)
+    {
+      MainWindow w;
+      w.m_config.my_call = "205PAT101";
+      w.m_baseCall = "205PAT101";
+      w.m_bCallingCQ = true;
+      w.auto_sequence(decode("<205PAT101> 205PAT102"),25,50);
+      require(w.accepted == 1, "9-char CB answer to CQ did not start AutoSeq");
+    }
+    for (auto const& text : {"<205PAT101> 205PAT102", "<205PAT101> <205PAT102> -07",
+                             "<205PAT101> <205PAT102> R-07", "<205PAT101> 205PAT102 RR73",
+                             "<205PAT101> 205PAT102 73"}) {
+      MainWindow w;
+      w.m_config.my_call = "205PAT101";
+      w.m_baseCall = "205PAT101";
+      w.m_hisCall = "205PAT102";
+      w.controls.dx.text_ = "205PAT102";
+      w.m_QSOProgress = MainWindow::ROGER_REPORT;
+      w.auto_sequence(decode(text),25,50);
+      require(w.accepted == 1, "9-char CB message did not advance AutoSeq");
+    }
     for (auto const& text : {"<1AT106> 26AT101", "26AT101 1AT106", "<1AT106> 161XZ085"}) {
       MainWindow w;
       w.m_bCallingCQ = true;
